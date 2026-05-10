@@ -97,5 +97,61 @@ router.get("/comments/:id", async (request, response) => {
     response.status(500).json({ message: "Lỗi Server", error: error.message });
   }
 });
+// ==========================================
+// [POST] Đăng ký người dùng mới (PROBLEM 4)
+// ==========================================
+router.post("/", async (req, res) => {
+  const {
+    login_name,
+    password,
+    first_name,
+    last_name,
+    location,
+    description,
+    occupation,
+  } = req.body;
+
+  // 1. Kiểm tra các trường bắt buộc không được để trống
+  if (!login_name || login_name.trim() === "")
+    return res.status(400).send("Tên đăng nhập không được để trống.");
+  if (!password || password.trim() === "")
+    return res.status(400).send("Mật khẩu không được để trống.");
+  if (!first_name || first_name.trim() === "")
+    return res.status(400).send("Tên (First Name) không được để trống.");
+  if (!last_name || last_name.trim() === "")
+    return res.status(400).send("Họ (Last Name) không được để trống.");
+
+  try {
+    // 2. Kiểm tra login_name đã tồn tại chưa
+    const existingUser = await User.findOne({ login_name: login_name });
+    if (existingUser) {
+      return res
+        .status(400)
+        .send("Tên đăng nhập này đã được sử dụng. Vui lòng chọn tên khác.");
+    }
+
+    // 3. Tạo User mới
+    const newUser = new User({
+      login_name,
+      password,
+      first_name,
+      last_name,
+      location: location || "",
+      description: description || "",
+      occupation: occupation || "",
+    });
+
+    await newUser.save();
+
+    // 4. Trả về thông tin (yêu cầu bắt buộc phải có login_name)
+    res.status(200).json({
+      login_name: newUser.login_name,
+      _id: newUser._id,
+    });
+  } catch (error) {
+    console.error("Lỗi đăng ký:", error);
+    res.status(500).send("Lỗi server khi đăng ký tài khoản.");
+  }
+});
 
 module.exports = router;
